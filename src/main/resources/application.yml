@@ -1,0 +1,131 @@
+server:
+  port: 8083
+  shutdown: graceful
+
+spring:
+  application:
+    name: content-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/content_db
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 20000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: content-service-group
+
+# AWS S3 configuration
+aws:
+  s3:
+    region: ${AWS_S3_REGION:ap-south-1}
+    bucket-name: ${AWS_S3_BUCKET_NAME:ott-media-assets}
+    presigned-url-expiry: ${AWS_S3_PRESIGNED_URL_EXPIRY:3600}
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+# Security
+ott:
+  security:
+    public-paths: /api/v1/content/**,/actuator/**,/swagger-ui/**,/v3/api-docs/**
+
+# SpringDoc
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+---
+# Local profile
+spring:
+  config:
+    activate:
+      on-profile: local
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  kafka:
+    bootstrap-servers: localhost:29092
+
+logging:
+  level:
+    com.ottnetwork: DEBUG
+
+---
+# Docker profile (local docker-compose)
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: jdbc:postgresql://ott-postgres:5432/content_db
+    username: ottadmin
+    password: ottpassword
+  data:
+    redis:
+      host: ott-redis
+      password: ottredis
+  kafka:
+    bootstrap-servers: ott-kafka:9092
+
+---
+# Cloud profile (AWS EKS - all config via env vars)
+spring:
+  config:
+    activate:
+      on-profile: cloud
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  data:
+    redis:
+      ssl:
+        enabled: true
+
+logging:
+  level:
+    com.ottnetwork: INFO
+    org.springframework: WARN
