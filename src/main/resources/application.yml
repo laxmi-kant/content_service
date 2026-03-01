@@ -64,7 +64,7 @@ management:
 # Security
 ott:
   security:
-    public-paths: /api/v1/content/**,/actuator/**,/swagger-ui/**,/v3/api-docs/**
+    public-paths: /actuator/**,/swagger-ui/**,/v3/api-docs/**
 
 # SpringDoc
 springdoc:
